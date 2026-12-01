@@ -1,5 +1,7 @@
 ---
 тип: "объект"
+tags:
+  - объект
 официальное_название: "Reef Residence"
 aliases:
   - "REEF RESIDENCE"

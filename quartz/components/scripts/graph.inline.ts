@@ -193,16 +193,46 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
     {} as Record<(typeof cssVars)[number], string>,
   )
 
+  const TYPE_COLORS: Record<string, string> = {
+    agent: "#5b8def",
+    object: "#3dba9c",
+    deal: "#f0a04b",
+    summary: "#b57be0",
+    developer: "#d4b06a",
+    direction: "#e08bb0",
+    info: "#8b96a5",
+  }
+
+  function nodeType(d: NodeData | { id: string; tags?: string[] }): string {
+    const id = (d.id || "").toLowerCase()
+    const tags = (d as NodeData).tags ?? []
+    if (id.includes("годовая-сводка") || id.includes("годовая сводка") || /\/20\d\d-q/.test(id)) return "summary"
+    if (id.includes("сделки/") || id.includes("/сделки")) return "deal"
+    if (id.includes("агенты/") || id.includes("/агенты/")) return "agent"
+    if (id.includes("объекты/") || id.includes("/объекты/")) return "object"
+    if (id.includes("застройщики/") || id.includes("/застройщики/")) return "developer"
+    if (id.includes("направления/") || id.includes("/направления/")) return "direction"
+    const map: Record<string, string> = {
+      агент: "agent",
+      объект: "object",
+      сделка: "deal",
+      сводка: "summary",
+      застройщик: "developer",
+      направление: "direction",
+    }
+    for (const tag of tags) {
+      if (map[tag]) return map[tag]
+    }
+    return "info"
+  }
+
   // calculate color
   const color = (d: NodeData) => {
     const isCurrent = d.id === slug
     if (isCurrent) {
       return computedStyleMap["--secondary"]
-    } else if (visited.has(d.id) || d.id.startsWith("tags/")) {
-      return computedStyleMap["--tertiary"]
-    } else {
-      return computedStyleMap["--gray"]
     }
+    return TYPE_COLORS[nodeType(d)] || computedStyleMap["--gray"]
   }
 
   function nodeRadius(d: NodeData) {
@@ -378,7 +408,7 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
       interactive: false,
       eventMode: "none",
       text: n.text,
-      alpha: 0,
+      alpha: nodeType(n) === "summary" ? 0 : 1,
       anchor: { x: 0.5, y: 1.2 },
       style: {
         fontSize: fontSize * 15,
@@ -509,15 +539,16 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
           stage.scale.set(transform.k, transform.k)
           stage.position.set(transform.x, transform.y)
 
-          // zoom adjusts opacity of labels too
-          const scale = transform.k * opacityScale
-          let scaleOpacity = Math.max((scale - 1) / 3.75, 0)
+          // Labels: always on for most types; summaries appear when zoomed in.
+          const k = transform.k
           const activeNodes = nodeRenderData.filter((n) => n.active).flatMap((n) => n.label)
-
-          for (const label of labelsContainer.children) {
-            if (!activeNodes.includes(label)) {
-              label.alpha = scaleOpacity
+          for (const n of nodeRenderData) {
+            if (activeNodes.includes(n.label)) {
+              n.label.alpha = 1
+              continue
             }
+            const typ = nodeType(n.simulationData)
+            n.label.alpha = typ === "summary" ? (k >= 1.15 ? 1 : 0) : 1
           }
         }),
     )

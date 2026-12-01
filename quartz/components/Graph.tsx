@@ -95,8 +95,24 @@ export default ((opts?: Partial<GraphOptions>) => {
             </svg>
           </button>
         </div>
+        <div class="graph-legend" aria-hidden="true">
+          <span><i style="background:#5b8def"></i>агенты</span>
+          <span><i style="background:#3dba9c"></i>объекты</span>
+          <span><i style="background:#d4b06a"></i>застройщики</span>
+          <span><i style="background:#f0a04b"></i>сделки</span>
+          <span><i style="background:#b57be0"></i>сводки</span>
+          <span><i style="background:#e08bb0"></i>направления</span>
+        </div>
         <div class="global-graph-outer">
           <div class="global-graph-container" data-cfg={JSON.stringify(globalGraph)}></div>
+          <div class="graph-legend graph-legend-global" aria-hidden="true">
+            <span><i style="background:#5b8def"></i>агенты</span>
+            <span><i style="background:#3dba9c"></i>объекты</span>
+            <span><i style="background:#d4b06a"></i>застройщики</span>
+            <span><i style="background:#f0a04b"></i>сделки</span>
+            <span><i style="background:#b57be0"></i>сводки</span>
+            <span><i style="background:#e08bb0"></i>направления</span>
+          </div>
         </div>
       </div>
     )

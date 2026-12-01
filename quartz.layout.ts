@@ -8,7 +8,8 @@ export const sharedPageComponents: SharedLayout = {
   afterBody: [],
   footer: Component.Footer({
     links: {
-      "Режим чтения, данные замаскированы": "/",
+      "Дашборд": "/8-otdel/Дашборд",
+      "Отчёт по сделкам": "/8-otdel/Аналитика-продаж/Отчёт",
     },
   }),
 }
@@ -41,8 +42,8 @@ export const defaultContentPageLayout: PageLayout = {
   ],
   right: [
     Component.Graph({
-      localGraph: { depth: 2, fontSize: 0.7, scale: 1.15, linkDistance: 36, showTags: false },
-      globalGraph: { depth: -1, fontSize: 0.9, scale: 1.05, linkDistance: 50, showTags: false, enableRadial: false, focusOnHover: true },
+      localGraph: { depth: 2, fontSize: 0.72, scale: 1.2, linkDistance: 40, showTags: false, focusOnHover: true },
+      globalGraph: { depth: -1, fontSize: 0.62, scale: 0.95, linkDistance: 42, showTags: false, enableRadial: false, focusOnHover: true },
     }),
     Component.DesktopOnly(Component.TableOfContents()),
     Component.Backlinks(),
@@ -66,5 +67,11 @@ export const defaultListPageLayout: PageLayout = {
     }),
     Component.Explorer(),
   ],
-  right: [],
+  right: [
+    Component.Graph({
+      localGraph: { depth: 1, fontSize: 0.72, scale: 1.1, linkDistance: 36, showTags: false, focusOnHover: true },
+      globalGraph: { depth: -1, fontSize: 0.62, scale: 0.95, linkDistance: 42, showTags: false, enableRadial: false, focusOnHover: true },
+    }),
+  ],
 }
+

@@ -1,5 +1,7 @@
 ---
 тип: "оператор"
+tags:
+  - застройщик
 aliases:
   - "Domina"
   - "Domina Group"

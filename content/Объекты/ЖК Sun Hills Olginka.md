@@ -1,5 +1,7 @@
 ---
 тип: "объект"
+tags:
+  - объект
 официальное_название: "Sun Hills Olginka (Sun Hills Ольгинка)"
 aliases:
   - "ЖК sun hills, Ольгинка туапсе"

@@ -1,5 +1,7 @@
 ---
 тип: "объект"
+tags:
+  - объект
 официальное_название: "АК LeePrime Residences Polyana Sochi (LeePrime residences / Ли Прайм)"
 aliases:
   - "ак ли прайм резиденс парад девелопмент ава груп"

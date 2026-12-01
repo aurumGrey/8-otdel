@@ -1,5 +1,7 @@
 ---
 тип: "застройщик"
+tags:
+  - застройщик
 aliases:
   - "NEDVEX"
   - "Nedvex Development"

@@ -4,11 +4,13 @@ import * as Component from "./quartz/components"
 // components shared across all pages
 export const sharedPageComponents: SharedLayout = {
   head: Component.Head(),
-  header: [],
+  header: [Component.SiteNav()],
   afterBody: [],
   footer: Component.Footer({
     links: {
+      "Граф": "/8-otdel/Граф",
       "Дашборд": "/8-otdel/Дашборд",
+      "Canvas": "/8-otdel/Canvas",
       "Отчёт по сделкам": "/8-otdel/Аналитика-продаж/Отчёт",
     },
   }),
@@ -38,6 +40,7 @@ export const defaultContentPageLayout: PageLayout = {
         { Component: Component.ReaderMode() },
       ],
     }),
+    Component.SiteNav(),
     Component.Explorer(),
   ],
   right: [
@@ -65,6 +68,7 @@ export const defaultListPageLayout: PageLayout = {
         { Component: Component.Darkmode() },
       ],
     }),
+    Component.SiteNav(),
     Component.Explorer(),
   ],
   right: [

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Карта отдела — Canvas</title>
+<style>
+  :root { --bg:#0e1116; --panel:#171d26; --line:#2a3340; --text:#e7ecf1; --muted:#8b96a5; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--text); font: 14px/1.45 "Source Sans 3", "Segoe UI", sans-serif; }
+  header.bar { display:flex; align-items:center; gap:16px; padding:8px 16px; border-bottom:1px solid var(--line); background:#12171f; flex-wrap:wrap; }
+  header.bar h1 { font-size:16px; margin:0; font-weight:650; }
+  header.bar .sub { color:var(--muted); font-size:12px; }
+  header.bar nav { margin-left:auto; display:flex; gap:8px; flex-wrap:wrap; }
+  header.bar a { color:#c5d4e8; text-decoration:none; padding:4px 8px; border-radius:8px; }
+  header.bar a:hover { background:#1c2430; }
+  #stage { position:relative; flex:1; overflow:hidden; cursor:grab; }
+  #stage.drag { cursor:grabbing; }
+  #world { position:absolute; left:0; top:0; transform-origin: 0 0; }
+  svg.edges { position:absolute; left:0; top:0; overflow:visible; pointer-events:none; }
+  .group { position:absolute; border-radius:16px; border:1px solid color-mix(in srgb, var(--c) 55%, #2a3340); background: color-mix(in srgb, var(--c) 14%, #12171f); }
+  .group .glabel { position:absolute; top:8px; left:14px; font-size:13px; font-weight:650; color: color-mix(in srgb, var(--c) 80%, #fff); }
+  .card { position:absolute; border-radius:12px; border:1px solid color-mix(in srgb, var(--c) 65%, #2a3340); background: var(--panel); padding:8px 10px; overflow:hidden; box-shadow: 0 6px 18px #0006; }
+  .card.clickable { cursor:pointer; }
+  .card.clickable:hover { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 8px 20px #0008; }
+  .card .ttl { font-weight:650; font-size:13px; margin:0 0 4px; }
+  .card .body { font-size:12px; color:#c5ced8; white-space:pre-wrap; overflow:hidden; max-height:100%; }
+  .card a { color:#8cb4ff; }
+  .hint { position:absolute; left:12px; bottom:10px; color:var(--muted); font-size:11px; pointer-events:none; }
+  body { display:flex; flex-direction:column; }
+  .arrow { fill: var(--c, #8b96a5); }
+  .elabel { font-size:11px; fill:#c5ced8; }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div>
+    <h1>Карта отдела</h1>
+    <div class="sub">Canvas · панорама и масштаб колесом, перетаскивание холста. Клик по карточке-заметке открывает страницу.</div>
+  </div>
+  <nav>
+    <a href="/8-otdel/index.html">Главная</a>
+    <a href="/8-otdel/Граф.html">Граф</a>
+    <a href="/8-otdel/Дашборд.html">Дашборд</a>
+    <a href="/8-otdel/Canvas.html">Все Canvas</a>
+  </nav>
+</header>
+<div id="stage"><div id="world"></div><div class="hint">Колесо — масштаб · перетаскивание — холст</div></div>
+<script src="../vendor/d3.min.js"></script>
+<script>
+const DATA = {"nodes": [{"id": "grp-sell", "type": "group", "x": 520.0, "y": 0.0, "width": 1620.0, "height": 572.0, "color": "4", "label": "Знаю и продаю", "title": "Знаю и продаю", "html": "", "href": null}, {"id": "grp-plan", "type": "group", "x": 520.0, "y": 652.0, "width": 1620.0, "height": 344.0, "color": "2", "label": "Знаю и собираюсь продавать", "title": "Знаю и собираюсь продавать", "html": "", "href": null}, {"id": "grp-want", "type": "group", "x": 520.0, "y": 1076.0, "width": 460.0, "height": 240.0, "color": "6", "label": "Хочу продавать", "title": "Хочу продавать", "html": "", "href": null}, {"id": "obj-ЖК-Sun-Hills-Olginka", "type": "file", "x": 570.0, "y": 90.0, "width": 280.0, "height": 90.0, "color": "4", "label": "", "title": "ЖК Sun Hills Olginka", "html": "ЖК Sun Hills Olginka", "href": "/Объекты/ЖК-Sun-Hills-Olginka.html"}, {"id": "obj-ЖК-Ботаника-Хиллс", "type": "file", "x": 880.0, "y": 90.0, "width": 280.0, "height": 90.0, "color": "4", "label": "", "title": "ЖК Ботаника Хиллс", "html": "ЖК Ботаника Хиллс", "href": "/Объекты/ЖК-Ботаника-Хиллс.html"}, {"id": "obj-ЖК-AGOYPARK-by-lavicon", "type": "file", "x": 1190.0, "y": 90.0, "width": 280.0, "height": 90.0, "color": "4", "label": "", "title": "ЖК AGOYPARK by lavicon", "html": "ЖК AGOYPARK by lavicon", "href": "/Объекты/ЖК-AGOYPARK-by-lavicon.html"}, {"id": "obj-АК-Лучезарный", "type": "file", "x": 1500.0, "y": 90.0, "width": 280.0, "height": 90.0, "color": "4", "label": "", "title": "АК Лучезарный", "html": "АК Лучезарный", "href": "/Объекты/АК-Лучезарный.html"}, {"id": "obj-ЖК-Светский-лес", "type": "file", "x": 1810.0, "y": 90.0, "width": 280.0, "height": 90.0, "color": "4", "label": "", "title": "ЖК Светский лес", "html": "ЖК Светский лес", "href": "/Объекты/ЖК-Светский-лес.html"}, {"id": "obj-ЖК-Горный-квартал", "type": "file", "x": 570.0, "y": 204.0, "width": 280.0, "height": 90.0, "color": "4", "label": "", "title": "ЖК Горный квартал", "html": "ЖК Горный квартал", "href": "/Объекты/ЖК-Горный-квартал.html"}, {"id": "obj-ГК-Greenmont", "type": "file", "x": 880.0, "y": 204.0, "width": 280.0, "height": 90.0, "color": "4", "label": "", "title": "ГК Greenmont", "html": "ГК Greenmont", "href": "/Объекты/ГК-Greenmont.html"}, {"id": "obj-ЖК-Кислород", "type": "file", "x": 1190.0, "y": 204.0, "width": 280.0, "height": 90.0, "color": "4", "label": "", "title": "ЖК Кислород", "html": "ЖК Кислород", "href": "/Объекты/ЖК-Кислород.html"}, {"id": "obj-ЖК-Летний", "type": "file", "x": 1500.0, "y": 204.0, "width": 280.0, "height": 90.0, "color": "4", "label": "", "title": "ЖК Летний", "html": "ЖК Летний", "href": "/Объекты/ЖК-Летний.html"}, {"id": "obj-ЖК-Olivia", "type": "file", "x": 1810.0, "y": 204.0, "width": 280.0, "height": 90.0, "color": "4", "label": "", "title": "ЖК Olivia", "html": "ЖК Olivia", "href": "/Объекты/ЖК-Olivia.html"}, {"id": "obj-ЖК-Чайные-Холмы", "type": "file", "x": 570.0, "y": 318.0, "width": 280.0, "height": 90.0, "color": "4", "label": "", "title": "ЖК Чайные Холмы", "html": "ЖК Чайные Холмы", "href": "/Объекты/ЖК-Чайные-Холмы.html"}, {"id": "obj-ЖК-Флора", "type": "file", "x": 880.0, "y": 318.0, "width": 280.0, "height": 90.0, "color": "4", "label": "", "title": "ЖК Флора", "html": "ЖК Флора", "href": "/Объекты/ЖК-Флора.html"}, {"id": "obj-Апарт-отель-Горизонт", "type": "file", "x": 1190.0, "y": 318.0, "width": 280.0, "height": 90.0, "color": "4", "label": "", "title": "Апарт-отель Горизонт", "html": "Апарт-отель Горизонт", "href": "/Объекты/Апарт-отель-Горизонт.html"}, {"id": "obj-ЖК-Южный-парк", "type": "file", "x": 1500.0, "y": 318.0, "width": 280.0, "height": 90.0, "color": "4", "label": "", "title": "ЖК Южный парк", "html": "ЖК Южный парк", "href": "/Объекты/ЖК-Южный-парк.html"}, {"id": "obj-ЖК-Ривер-Плаза", "type": "file", "x": 1810.0, "y": 318.0, "width": 280.0, "height": 90.0, "color": "4", "label": "", "title": "ЖК Ривер Плаза", "html": "ЖК Ривер Плаза", "href": "/Объекты/ЖК-Ривер-Плаза.html"}, {"id": "obj-Cosmos-Stay-Adler", "type": "file", "x": 570.0, "y": 432.0, "width": 280.0, "height": 90.0, "color": "4", "label": "", "title": "Cosmos Stay Adler", "html": "Cosmos Stay Adler", "href": "/Объекты/Cosmos-Stay-Adler.html"}, {"id": "obj-ЖК-Кипарис", "type": "file", "x": 880.0, "y": 432.0, "width": 280.0, "height": 90.0, "color": "4", "label": "", "title": "ЖК Кипарис", "html": "ЖК Кипарис", "href": "/Объекты/ЖК-Кипарис.html"}, {"id": "obj-ЛОК-Вера", "type": "file", "x": 570.0, "y": 742.0, "width": 280.0, "height": 90.0, "color": "2", "label": "", "title": "ЛОК Вера", "html": "ЛОК Вера", "href": "/Объекты/ЛОК-Вера.html"}, {"id": "obj-Экорезиденция-Белые-ночи", "type": "file", "x": 880.0, "y": 742.0, "width": 280.0, "height": 90.0, "color": "2", "label": "", "title": "Экорезиденция Белые ночи", "html": "Экорезиденция Белые ночи", "href": "/Объекты/Экорезиденция-Белые-ночи.html"}, {"id": "obj-ГК-Ливингстон", "type": "file", "x": 1190.0, "y": 742.0, "width": 280.0, "height": 90.0, "color": "2", "label": "", "title": "ГК Ливингстон", "html": "ГК Ливингстон", "href": "/Объекты/ГК-Ливингстон.html"}, {"id": "obj-АК-LeePrime-Residences-Polyana-Sochi", "type": "file", "x": 1500.0, "y": 742.0, "width": 280.0, "height": 90.0, "color": "2", "label": "", "title": "АК LeePrime Residences Polyana Sochi", "html": "АК LeePrime Residences Polyana Sochi", "href": "/Объекты/АК-LeePrime-Residences-Polyana-Sochi.html"}, {"id": "obj-ГК-Поляна-Пик", "type": "file", "x": 1810.0, "y": 742.0, "width": 280.0, "height": 90.0, "color": "2", "label": "", "title": "ГК Поляна Пик", "html": "ГК Поляна Пик", "href": "/Объекты/ГК-Поляна-Пик.html"}, {"id": "obj-Крым", "type": "file", "x": 570.0, "y": 856.0, "width": 280.0, "height": 90.0, "color": "2", "label": "", "title": "Крым", "html": "Крым", "href": "/Направления/Крым.html"}, {"id": "obj-Cosmos-Selection-Николай-I-Отель-и-СПА", "type": "file", "x": 880.0, "y": 856.0, "width": 280.0, "height": 90.0, "color": "2", "label": "", "title": "Cosmos Selection Николай I Отель и СПА", "html": "Cosmos Selection Николай I Отель и СПА", "href": "/Объекты/Cosmos-Selection-Николай-I-Отель-и-СПА.html"}, {"id": "obj-Курорт-Лучи", "type": "file", "x": 1190.0, "y": 856.0, "width": 280.0, "height": 90.0, "color": "2", "label": "", "title": "Курорт Лучи", "html": "Курорт Лучи", "href": "/Объекты/Курорт-Лучи.html"}, {"id": "txt-want-empty", "type": "text", "x": 570.0, "y": 1166.0, "width": 360.0, "height": 100.0, "color": "6", "label": "", "title": "Пока пусто.", "html": "Пока пусто.<br>Эту категорию для Юлии пропустили.", "href": null}, {"id": "agent-julia", "type": "file", "x": 40.0, "y": 558.0, "width": 360.0, "height": 200.0, "color": "5", "label": "", "title": "Бочарникова Юлия", "html": "Бочарникова Юлия", "href": "/Агенты/Бочарникова-Юлия.html"}, {"id": "txt-legend", "type": "text", "x": 40.0, "y": 0.0, "width": 360.0, "height": 160.0, "color": "", "label": "", "title": "Карта отдела — Бочарникова Юлия", "html": "<strong>Карта отдела — Бочарникова Юлия</strong><br><br>Зелёный — знаю и продаю.<br>Оранжевый — знаю и собираюсь продавать.<br>Фиолетовый — хочу продавать.", "href": null}], "edges": [{"from": "agent-julia", "to": "obj-ЖК-Sun-Hills-Olginka", "fromSide": "right", "toSide": "left", "label": "Знаю и продаю", "color": "4", "path": ""}, {"from": "agent-julia", "to": "obj-ЖК-Ботаника-Хиллс", "fromSide": "right", "toSide": "left", "label": "Знаю и продаю", "color": "4", "path": ""}, {"from": "agent-julia", "to": "obj-ЖК-AGOYPARK-by-lavicon", "fromSide": "right", "toSide": "left", "label": "Знаю и продаю", "color": "4", "path": ""}, {"from": "agent-julia", "to": "obj-АК-Лучезарный", "fromSide": "right", "toSide": "left", "label": "Знаю и продаю", "color": "4", "path": ""}, {"from": "agent-julia", "to": "obj-ЖК-Светский-лес", "fromSide": "right", "toSide": "left", "label": "Знаю и продаю", "color": "4", "path": ""}, {"from": "agent-julia", "to": "obj-ЖК-Горный-квартал", "fromSide": "right", "toSide": "left", "label": "Знаю и продаю", "color": "4", "path": ""}, {"from": "agent-julia", "to": "obj-ГК-Greenmont", "fromSide": "right", "toSide": "left", "label": "Знаю и продаю", "color": "4", "path": ""}, {"from": "agent-julia", "to": "obj-ЖК-Кислород", "fromSide": "right", "toSide": "left", "label": "Знаю и продаю", "color": "4", "path": ""}, {"from": "agent-julia", "to": "obj-ЖК-Летний", "fromSide": "right", "toSide": "left", "label": "Знаю и продаю", "color": "4", "path": ""}, {"from": "agent-julia", "to": "obj-ЖК-Olivia", "fromSide": "right", "toSide": "left", "label": "Знаю и продаю", "color": "4", "path": ""}, {"from": "agent-julia", "to": "obj-ЖК-Чайные-Холмы", "fromSide": "right", "toSide": "left", "label": "Знаю и продаю", "color": "4", "path": ""}, {"from": "agent-julia", "to": "obj-ЖК-Флора", "fromSide": "right", "toSide": "left", "label": "Знаю и продаю", "color": "4", "path": ""}, {"from": "agent-julia", "to": "obj-Апарт-отель-Горизонт", "fromSide": "right", "toSide": "left", "label": "Знаю и продаю", "color": "4", "path": ""}, {"from": "agent-julia", "to": "obj-ЖК-Южный-парк", "fromSide": "right", "toSide": "left", "label": "Знаю и продаю", "color": "4", "path": ""}, {"from": "agent-julia", "to": "obj-ЖК-Ривер-Плаза", "fromSide": "right", "toSide": "left", "label": "Знаю и продаю", "color": "4", "path": ""}, {"from": "agent-julia", "to": "obj-Cosmos-Stay-Adler", "fromSide": "right", "toSide": "left", "label": "Знаю и продаю", "color": "4", "path": ""}, {"from": "agent-julia", "to": "obj-ЖК-Кипарис", "fromSide": "right", "toSide": "left", "label": "Знаю и продаю", "color": "4", "path": ""}, {"from": "agent-julia", "to": "obj-ЛОК-Вера", "fromSide": "right", "toSide": "left", "label": "Знаю и собираюсь продавать", "color": "2", "path": ""}, {"from": "agent-julia", "to": "obj-Экорезиденция-Белые-ночи", "fromSide": "right", "toSide": "left", "label": "Знаю и собираюсь продавать", "color": "2", "path": ""}, {"from": "agent-julia", "to": "obj-ГК-Ливингстон", "fromSide": "right", "toSide": "left", "label": "Знаю и собираюсь продавать", "color": "2", "path": ""}, {"from": "agent-julia", "to": "obj-АК-LeePrime-Residences-Polyana-Sochi", "fromSide": "right", "toSide": "left", "label": "Знаю и собираюсь продавать", "color": "2", "path": ""}, {"from": "agent-julia", "to": "obj-ГК-Поляна-Пик", "fromSide": "right", "toSide": "left", "label": "Знаю и собираюсь продавать", "color": "2", "path": ""}, {"from": "agent-julia", "to": "obj-Крым", "fromSide": "right", "toSide": "left", "label": "Знаю и собираюсь продавать", "color": "2", "path": ""}, {"from": "agent-julia", "to": "obj-Cosmos-Selection-Николай-I-Отель-и-СПА", "fromSide": "right", "toSide": "left", "label": "Знаю и собираюсь продавать", "color": "2", "path": ""}, {"from": "agent-julia", "to": "obj-Курорт-Лучи", "fromSide": "right", "toSide": "left", "label": "Знаю и собираюсь продавать", "color": "2", "path": ""}]};
+const stage = document.getElementById("stage");
+const world = document.getElementById("world");
+function siteBase(){ const p=location.pathname; return (p==="/8-otdel"||p.startsWith("/8-otdel/"))?"/8-otdel":""; }
+document.querySelectorAll("header nav a").forEach(a => {
+  if (a.getAttribute("href").startsWith("/8-otdel")) a.setAttribute("href", a.getAttribute("href").replace("/8-otdel", siteBase()));
+});
+function colorOf(c){ if(!c) return "#8b96a5"; if(String(c).startsWith("#")) return c; return ({"0":"#8b96a5","1":"#ef5350","2":"#e08a3d","3":"#e0b84f","4":"#44cf6e","5":"#4db6c6","6":"#9b7ed9"})[c] || "#8b96a5"; }
+function port(n, side){
+  const x=n.x,y=n.y,w=n.width,h=n.height;
+  if(side==="left") return [x, y+h/2];
+  if(side==="right") return [x+w, y+h/2];
+  if(side==="top") return [x+w/2, y];
+  return [x+w/2, y+h];
+}
+function pad(n){ return n.x+n.width; }
+const maxX = Math.max(...DATA.nodes.map(n => n.x+(n.width||200)), 800);
+const maxY = Math.max(...DATA.nodes.map(n => n.y+(n.height||80)), 600);
+const svg = d3.select(world).append("svg").attr("class","edges")
+  .attr("width", maxX+200).attr("height", maxY+200);
+svg.append("defs").selectAll("marker").data(["def", ...new Set(DATA.edges.map(e=>e.color||"0"))])
+  .join("marker")
+  .attr("id", d => "arr-"+d)
+  .attr("viewBox","0 0 10 10").attr("refX",9).attr("refY",5)
+  .attr("markerWidth",7).attr("markerHeight",7).attr("orient","auto")
+  .append("path").attr("d","M 0 0 L 10 5 L 0 10 z").attr("class","arrow")
+  .attr("fill", d => d==="def" ? "#8b96a5" : colorOf(d));
+
+DATA.nodes.filter(n => n.type==="group").forEach(n => {
+  const el = document.createElement("div");
+  el.className = "group";
+  el.style.setProperty("--c", colorOf(n.color));
+  el.style.left=n.x+"px"; el.style.top=n.y+"px";
+  el.style.width=n.width+"px"; el.style.height=n.height+"px";
+  el.innerHTML = `<div class="glabel">${n.label||""}</div>`;
+  world.appendChild(el);
+});
+
+function edgePath(e){
+  const a = DATA.nodes.find(n => n.id===e.from);
+  const b = DATA.nodes.find(n => n.id===e.to);
+  if(!a||!b) return "";
+  const [x1,y1] = port(a, e.fromSide||"right");
+  const [x2,y2] = port(b, e.toSide||"left");
+  const dx = Math.max(40, Math.abs(x2-x1)/2);
+  if ((e.path||"") === "square") {
+    const mid = (x1+x2)/2;
+    return `M${x1},${y1} L${mid},${y1} L${mid},${y2} L${x2},${y2}`;
+  }
+  return `M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}`;
+}
+svg.append("g").selectAll("path").data(DATA.edges).join("path")
+  .attr("d", edgePath)
+  .attr("fill","none")
+  .attr("stroke", e => colorOf(e.color))
+  .attr("stroke-width", 1.6)
+  .attr("marker-end", e => `url(#arr-${e.color||"def"})`);
+svg.append("g").selectAll("text").data(DATA.edges.filter(e=>e.label)).join("text")
+  .attr("class","elabel")
+  .attr("text-anchor","middle")
+  .text(e => e.label)
+  .attr("x", e => {
+    const a=DATA.nodes.find(n=>n.id===e.from), b=DATA.nodes.find(n=>n.id===e.to);
+    if(!a||!b) return 0;
+    return (port(a,e.fromSide||"right")[0]+port(b,e.toSide||"left")[0])/2;
+  })
+  .attr("y", e => {
+    const a=DATA.nodes.find(n=>n.id===e.from), b=DATA.nodes.find(n=>n.id===e.to);
+    if(!a||!b) return 0;
+    return (port(a,e.fromSide||"right")[1]+port(b,e.toSide||"left")[1])/2 - 6;
+  });
+
+DATA.nodes.filter(n => n.type!=="group").forEach(n => {
+  const el = document.createElement("div");
+  el.className = "card" + (n.href ? " clickable" : "");
+  el.style.setProperty("--c", colorOf(n.color));
+  el.style.left=n.x+"px"; el.style.top=n.y+"px";
+  el.style.width=n.width+"px"; el.style.height=n.height+"px";
+  el.innerHTML = `<div class="ttl">${n.title||""}</div><div class="body">${n.html||""}</div>`;
+  if (n.href) {
+    el.addEventListener("click", ev => {
+      ev.stopPropagation();
+      const href = n.href.startsWith("http") ? n.href : (siteBase() + n.href);
+      location.href = href;
+    });
+  }
+  world.appendChild(el);
+});
+
+const zoom = d3.zoom().scaleExtent([0.15, 3]).on("zoom", ev => {
+  world.style.transform = `translate(${ev.transform.x}px, ${ev.transform.y}px) scale(${ev.transform.k})`;
+});
+const sel = d3.select(stage);
+sel.call(zoom);
+// fit
+const pad2 = 80;
+const k = Math.min((stage.clientWidth-pad2)/ (maxX+40), (stage.clientHeight-pad2)/(maxY+40), 1);
+const tx = (stage.clientWidth - (maxX+40)*k)/2;
+const ty = 20;
+sel.call(zoom.transform, d3.zoomIdentity.translate(Math.max(20,tx), ty).scale(Math.max(0.2, k)));
+</script>
+</body>
+</html>

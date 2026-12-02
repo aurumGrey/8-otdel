@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Абсалямов Артур — граф — Canvas</title>
+<style>
+  :root { --bg:#0e1116; --panel:#171d26; --line:#2a3340; --text:#e7ecf1; --muted:#8b96a5; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--text); font: 14px/1.45 "Source Sans 3", "Segoe UI", sans-serif; }
+  header.bar { display:flex; align-items:center; gap:16px; padding:8px 16px; border-bottom:1px solid var(--line); background:#12171f; flex-wrap:wrap; }
+  header.bar h1 { font-size:16px; margin:0; font-weight:650; }
+  header.bar .sub { color:var(--muted); font-size:12px; }
+  header.bar nav { margin-left:auto; display:flex; gap:8px; flex-wrap:wrap; }
+  header.bar a { color:#c5d4e8; text-decoration:none; padding:4px 8px; border-radius:8px; }
+  header.bar a:hover { background:#1c2430; }
+  #stage { position:relative; flex:1; overflow:hidden; cursor:grab; }
+  #stage.drag { cursor:grabbing; }
+  #world { position:absolute; left:0; top:0; transform-origin: 0 0; }
+  svg.edges { position:absolute; left:0; top:0; overflow:visible; pointer-events:none; }
+  .group { position:absolute; border-radius:16px; border:1px solid color-mix(in srgb, var(--c) 55%, #2a3340); background: color-mix(in srgb, var(--c) 14%, #12171f); }
+  .group .glabel { position:absolute; top:8px; left:14px; font-size:13px; font-weight:650; color: color-mix(in srgb, var(--c) 80%, #fff); }
+  .card { position:absolute; border-radius:12px; border:1px solid color-mix(in srgb, var(--c) 65%, #2a3340); background: var(--panel); padding:8px 10px; overflow:hidden; box-shadow: 0 6px 18px #0006; }
+  .card.clickable { cursor:pointer; }
+  .card.clickable:hover { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 8px 20px #0008; }
+  .card .ttl { font-weight:650; font-size:13px; margin:0 0 4px; }
+  .card .body { font-size:12px; color:#c5ced8; white-space:pre-wrap; overflow:hidden; max-height:100%; }
+  .card a { color:#8cb4ff; }
+  .hint { position:absolute; left:12px; bottom:10px; color:var(--muted); font-size:11px; pointer-events:none; }
+  body { display:flex; flex-direction:column; }
+  .arrow { fill: var(--c, #8b96a5); }
+  .elabel { font-size:11px; fill:#c5ced8; }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div>
+    <h1>Абсалямов Артур — граф</h1>
+    <div class="sub">Canvas · панорама и масштаб колесом, перетаскивание холста. Клик по карточке-заметке открывает страницу.</div>
+  </div>
+  <nav>
+    <a href="/8-otdel/index.html">Главная</a>
+    <a href="/8-otdel/Граф.html">Граф</a>
+    <a href="/8-otdel/Дашборд.html">Дашборд</a>
+    <a href="/8-otdel/Canvas.html">Все Canvas</a>
+  </nav>
+</header>
+<div id="stage"><div id="world"></div><div class="hint">Колесо — масштаб · перетаскивание — холст</div></div>
+<script src="../../../vendor/d3.min.js"></script>
+<script>
+const DATA = {"nodes": [{"id": "grp_sell", "type": "group", "x": 442.0, "y": 48.0, "width": 1092.0, "height": 288.0, "color": "4", "label": "Знаю и продаю", "title": "Знаю и продаю", "html": "", "href": null}, {"id": "grp_plan", "type": "group", "x": 442.0, "y": 364.0, "width": 1092.0, "height": 288.0, "color": "2", "label": "Знаю и собираюсь продавать", "title": "Знаю и собираюсь продавать", "html": "", "href": null}, {"id": "grp_want", "type": "group", "x": 442.0, "y": 680.0, "width": 1092.0, "height": 288.0, "color": "6", "label": "Хочу продавать", "title": "Хочу продавать", "html": "", "href": null}, {"id": "hub_sell", "type": "text", "x": 458.0, "y": 157.0, "width": 200.0, "height": 70.0, "color": "4", "label": "", "title": "Знаю и продаю", "html": "<strong>Знаю и продаю</strong><br>4 объекта · продаёт сейчас", "href": null}, {"id": "obj_Объекты_Alean_Collection", "type": "text", "x": 706.0, "y": 64.0, "width": 260.0, "height": 120.0, "color": "4", "label": "", "title": "Объекты Alean Collection", "html": "<strong><a href=\"/Направления/Объекты-Alean-Collection.html\" data-note=\"1\">Объекты Alean Collection</a></strong><br>_направление_ · бренд / оператор Alean Collection<br>оператор · все объекты Alean Collection", "href": "/Направления/Объекты-Alean-Collection.html"}, {"id": "obj_Alean_Select_Agoy", "type": "text", "x": 982.0, "y": 64.0, "width": 260.0, "height": 120.0, "color": "4", "label": "", "title": "Alean Select Agoy", "html": "<strong><a href=\"/Объекты/Alean-Select-Agoy.html\" data-note=\"1\">Alean Select Agoy</a></strong><br>п. Агой, Туапсинский район<br>5* · завершение на сайте оператора 2030", "href": "/Объекты/Alean-Select-Agoy.html"}, {"id": "obj_Alean_Montvert", "type": "text", "x": 706.0, "y": 200.0, "width": 260.0, "height": 120.0, "color": "4", "label": "", "title": "Alean Montvert", "html": "<strong><a href=\"/Объекты/Alean-Montvert.html\" data-note=\"1\">Alean Montvert</a></strong><br>Сочи, Якорная Щель, ул. Главная, 54<br>курорт · строится, 2 кв. 2029", "href": "/Объекты/Alean-Montvert.html"}, {"id": "obj_Alean_Club_Luchi", "type": "text", "x": 982.0, "y": 200.0, "width": 260.0, "height": 120.0, "color": "4", "label": "", "title": "Alean Club Luchi", "html": "<strong><a href=\"/Объекты/Alean-Club-Luchi.html\" data-note=\"1\">Alean Club Luchi</a></strong><br>Анапа, Пионерский пр., 1<br>4* · отель кластера «Лучи», открытие 2028", "href": "/Объекты/Alean-Club-Luchi.html"}, {"id": "hub_plan", "type": "text", "x": 458.0, "y": 473.0, "width": 200.0, "height": 70.0, "color": "2", "label": "", "title": "Знаю и собираюсь продавать", "html": "<strong>Знаю и собираюсь продавать</strong><br>3 объекта · готовится к продажам", "href": null}, {"id": "obj_Экорезиденция_Белые_ночи", "type": "text", "x": 706.0, "y": 380.0, "width": 260.0, "height": 120.0, "color": "2", "label": "", "title": "Белые ночи", "html": "<strong><a href=\"/Объекты/Экорезиденция-Белые-ночи.html\" data-note=\"1\">Белые ночи</a></strong><br>Сочи, Культурное Уч-Дере<br>премиум · реконструкция, 2028", "href": "/Объекты/Экорезиденция-Белые-ночи.html"}, {"id": "obj_ГК_Поляна_Пик", "type": "text", "x": 982.0, "y": 380.0, "width": 260.0, "height": 120.0, "color": "2", "label": "", "title": "ГК Поляна Пик", "html": "<strong><a href=\"/Объекты/ГК-Поляна-Пик.html\" data-note=\"1\">ГК Поляна Пик</a></strong><br>Сочи, Красная Поляна, ул. Защитников Кавказа, 77<br>премиум · корпус 1 сдан", "href": "/Объекты/ГК-Поляна-Пик.html"}, {"id": "obj_АК_LeePrime_Residences_Polyana_Sochi", "type": "text", "x": 706.0, "y": 516.0, "width": 260.0, "height": 120.0, "color": "2", "label": "", "title": "LeePrime Residences", "html": "<strong><a href=\"/Объекты/АК-LeePrime-Residences-Polyana-Sochi.html\" data-note=\"1\">LeePrime Residences</a></strong><br>Сочи, Красная Поляна / Роза Хутор<br>премиум 5* · корп. 1 сдан, 2028", "href": "/Объекты/АК-LeePrime-Residences-Polyana-Sochi.html"}, {"id": "hub_want", "type": "text", "x": 458.0, "y": 789.0, "width": 200.0, "height": 70.0, "color": "6", "label": "", "title": "Хочу продавать", "html": "<strong>Хочу продавать</strong><br>4 объекта · в планах", "href": null}, {"id": "obj_ГК_Greenmont", "type": "text", "x": 706.0, "y": 696.0, "width": 260.0, "height": 120.0, "color": "6", "label": "", "title": "ГК Greenmont", "html": "<strong><a href=\"/Объекты/ГК-Greenmont.html\" data-note=\"1\">ГК Greenmont</a></strong><br>Сочи, Адлер, ул. Ленина, 280А<br>премиум 5* · сдан, 2-я оч. нояб. 2026", "href": "/Объекты/ГК-Greenmont.html"}, {"id": "obj_Volna_Resort", "type": "text", "x": 982.0, "y": 696.0, "width": 260.0, "height": 120.0, "color": "6", "label": "", "title": "Volna Resort", "html": "<strong><a href=\"/Объекты/Volna-Resort.html\" data-note=\"1\">Volna Resort</a></strong><br>Сочи, Адлер-Курорт<br>4* Ultra All Inclusive · 2 кв. 2028", "href": "/Объекты/Volna-Resort.html"}, {"id": "obj_Mandarin_Garden", "type": "text", "x": 706.0, "y": 832.0, "width": 260.0, "height": 120.0, "color": "6", "label": "", "title": "Mandarin Garden", "html": "<strong><a href=\"/Объекты/Mandarin-Garden.html\" data-note=\"1\">Mandarin Garden</a></strong><br>Сочи, Адлерский район, ул. Демократическая, 18<br>элит 5* · строится, ввод 2030", "href": "/Объекты/Mandarin-Garden.html"}, {"id": "obj_МФК_Парк", "type": "text", "x": 982.0, "y": 832.0, "width": 260.0, "height": 120.0, "color": "6", "label": "", "title": "МФК Парк", "html": "<strong><a href=\"/Объекты/МФК-Парк.html\" data-note=\"1\">МФК Парк</a></strong><br>Сочи, Курортный пр., 64<br>МФК · 9 этажей, строится, Курортный пр., 64", "href": "/Объекты/МФК-Парк.html"}, {"id": "agent", "type": "text", "x": 32.0, "y": 398.0, "width": 260.0, "height": 220.0, "color": "5", "label": "", "title": "карточка агента", "html": "<strong>Абсалямов Артур</strong><br><strong>Агент</strong>, Отдел продаж №8<br>artur.absalyamov91@yandex.ru<br>+7 965 475-04-20<br>разбор: <strong>не начат</strong><br><a href=\"/Агенты/Абсалямов-Артур.html\" data-note=\"1\">карточка агента</a>", "href": "/Агенты/Абсалямов-Артур.html"}, {"id": "legend", "type": "text", "x": 32.0, "y": 48.0, "width": 260.0, "height": 210.0, "color": "", "label": "", "title": "Легенда", "html": "<strong>Легенда</strong><br>агент → категория → объект → застройщик<br><br>зелёный — знаю и продаю (4)<br>оранжевый — собираюсь продавать (3)<br>фиолетовый — хочу продавать (4)<br><br>общий застройщик — один узел<br>пунктирная рамка — направление или группа", "href": null}, {"id": "dev_Метрикс_Development", "type": "text", "x": 1604.0, "y": 84.0, "width": 236.0, "height": 80.0, "color": "#57534e", "label": "", "title": "Метрикс Development", "html": "<strong><a href=\"/Застройщики/Метрикс-Development.html\" data-note=\"1\">Метрикс Development</a></strong><br>Метрикс Development", "href": "/Застройщики/Метрикс-Development.html"}, {"id": "dev_Astrum_Group", "type": "text", "x": 1604.0, "y": 220.0, "width": 236.0, "height": 80.0, "color": "#57534e", "label": "", "title": "Astrum Group", "html": "<strong><a href=\"/Застройщики/Astrum-Group.html\" data-note=\"1\">Astrum Group</a></strong><br>Аструм · Alean Montvert", "href": "/Застройщики/Astrum-Group.html"}, {"id": "dev_Вертикаль", "type": "text", "x": 1604.0, "y": 314.0, "width": 236.0, "height": 80.0, "color": "#57534e", "label": "", "title": "Вертикаль", "html": "<strong><a href=\"/Застройщики/Вертикаль.html\" data-note=\"1\">Вертикаль</a></strong><br>Вертикаль", "href": "/Застройщики/Вертикаль.html"}, {"id": "dev_PARADE_Development", "type": "text", "x": 1604.0, "y": 445.0, "width": 236.0, "height": 80.0, "color": "#57534e", "label": "", "title": "PARADE Development", "html": "<strong><a href=\"/Застройщики/PARADE-Development.html\" data-note=\"1\">PARADE Development</a></strong><br>Белые ночи, Поляна Пик, LeePrime", "href": "/Застройщики/PARADE-Development.html"}, {"id": "dev_Nedvex", "type": "text", "x": 1604.0, "y": 716.0, "width": 236.0, "height": 80.0, "color": "#57534e", "label": "", "title": "Nedvex", "html": "<strong><a href=\"/Застройщики/Nedvex.html\" data-note=\"1\">Nedvex</a></strong><br>Volna Residences и Volna Resort", "href": "/Застройщики/Nedvex.html"}, {"id": "dev_Неометрия", "type": "text", "x": 1604.0, "y": 810.0, "width": 236.0, "height": 80.0, "color": "#57534e", "label": "", "title": "Неометрия", "html": "<strong><a href=\"/Застройщики/Неометрия.html\" data-note=\"1\">Неометрия</a></strong><br>Greenmont, Лестория, Флора", "href": "/Застройщики/Неометрия.html"}, {"id": "dev_ДЕСО", "type": "text", "x": 1604.0, "y": 904.0, "width": 236.0, "height": 80.0, "color": "#57534e", "label": "", "title": "ДЕСО", "html": "<strong><a href=\"/Застройщики/ДЕСО.html\" data-note=\"1\">ДЕСО</a></strong><br>ГК «ДЕСО» · Lotte Hotel Sochi", "href": "/Застройщики/ДЕСО.html"}, {"id": "dev_Солнечный_луч", "type": "text", "x": 1604.0, "y": 998.0, "width": 236.0, "height": 80.0, "color": "#57534e", "label": "", "title": "Солнечный луч", "html": "<strong><a href=\"/Застройщики/Солнечный-луч.html\" data-note=\"1\">Солнечный луч</a></strong><br>СЗ «Солнечный луч» · Mandarin", "href": "/Застройщики/Солнечный-луч.html"}, {"id": "dev_ADM_Group", "type": "text", "x": 1880.0, "y": 220.0, "width": 236.0, "height": 80.0, "color": "#57534e", "label": "", "title": "ADM Group", "html": "<strong><a href=\"/Застройщики/ADM-Group.html\" data-note=\"1\">ADM Group</a></strong><br>ADM Group", "href": "/Застройщики/ADM-Group.html"}, {"id": "dev_Alean_Collection", "type": "text", "x": 1880.0, "y": 363.0, "width": 236.0, "height": 80.0, "color": "#57534e", "label": "", "title": "Alean Collection", "html": "<strong><a href=\"/Застройщики/Alean-Collection.html\" data-note=\"1\">Alean Collection</a></strong><br>оператор Mandarin и Montvert", "href": "/Застройщики/Alean-Collection.html"}], "edges": [{"from": "agent", "to": "hub_sell", "fromSide": "right", "toSide": "left", "label": "знаю и продаю", "color": "4", "path": "square"}, {"from": "hub_sell", "to": "obj_Объекты_Alean_Collection", "fromSide": "right", "toSide": "left", "label": "", "color": "4", "path": "a-star"}, {"from": "hub_sell", "to": "obj_Alean_Select_Agoy", "fromSide": "right", "toSide": "left", "label": "", "color": "4", "path": "a-star"}, {"from": "hub_sell", "to": "obj_Alean_Montvert", "fromSide": "right", "toSide": "left", "label": "", "color": "4", "path": "a-star"}, {"from": "hub_sell", "to": "obj_Alean_Club_Luchi", "fromSide": "right", "toSide": "left", "label": "", "color": "4", "path": "a-star"}, {"from": "agent", "to": "hub_plan", "fromSide": "right", "toSide": "left", "label": "собираюсь продавать", "color": "2", "path": "square"}, {"from": "hub_plan", "to": "obj_Экорезиденция_Белые_ночи", "fromSide": "right", "toSide": "left", "label": "", "color": "2", "path": "a-star"}, {"from": "hub_plan", "to": "obj_ГК_Поляна_Пик", "fromSide": "right", "toSide": "left", "label": "", "color": "2", "path": "a-star"}, {"from": "hub_plan", "to": "obj_АК_LeePrime_Residences_Polyana_Sochi", "fromSide": "right", "toSide": "left", "label": "", "color": "2", "path": "a-star"}, {"from": "agent", "to": "hub_want", "fromSide": "right", "toSide": "left", "label": "хочу продавать", "color": "6", "path": "square"}, {"from": "hub_want", "to": "obj_ГК_Greenmont", "fromSide": "right", "toSide": "left", "label": "", "color": "6", "path": "a-star"}, {"from": "hub_want", "to": "obj_Volna_Resort", "fromSide": "right", "toSide": "left", "label": "", "color": "6", "path": "a-star"}, {"from": "hub_want", "to": "obj_Mandarin_Garden", "fromSide": "right", "toSide": "left", "label": "", "color": "6", "path": "a-star"}, {"from": "hub_want", "to": "obj_МФК_Парк", "fromSide": "right", "toSide": "left", "label": "", "color": "6", "path": "a-star"}, {"from": "obj_Alean_Select_Agoy", "to": "dev_Метрикс_Development", "fromSide": "right", "toSide": "left", "label": "", "color": "4", "path": "a-star"}, {"from": "obj_Alean_Montvert", "to": "dev_Astrum_Group", "fromSide": "right", "toSide": "left", "label": "", "color": "4", "path": "a-star"}, {"from": "obj_Alean_Club_Luchi", "to": "dev_Вертикаль", "fromSide": "right", "toSide": "left", "label": "", "color": "4", "path": "a-star"}, {"from": "obj_Экорезиденция_Белые_ночи", "to": "dev_PARADE_Development", "fromSide": "right", "toSide": "left", "label": "", "color": "2", "path": "a-star"}, {"from": "obj_ГК_Поляна_Пик", "to": "dev_PARADE_Development", "fromSide": "right", "toSide": "left", "label": "", "color": "2", "path": "a-star"}, {"from": "obj_АК_LeePrime_Residences_Polyana_Sochi", "to": "dev_PARADE_Development", "fromSide": "right", "toSide": "left", "label": "", "color": "2", "path": "a-star"}, {"from": "obj_Volna_Resort", "to": "dev_Nedvex", "fromSide": "right", "toSide": "left", "label": "", "color": "6", "path": "a-star"}, {"from": "obj_ГК_Greenmont", "to": "dev_Неометрия", "fromSide": "right", "toSide": "left", "label": "", "color": "6", "path": "a-star"}, {"from": "obj_МФК_Парк", "to": "dev_ДЕСО", "fromSide": "right", "toSide": "left", "label": "", "color": "6", "path": "a-star"}, {"from": "obj_Mandarin_Garden", "to": "dev_Солнечный_луч", "fromSide": "right", "toSide": "left", "label": "", "color": "6", "path": "a-star"}, {"from": "obj_Alean_Club_Luchi", "to": "dev_ADM_Group", "fromSide": "right", "toSide": "left", "label": "партнёр", "color": "4", "path": "a-star"}, {"from": "obj_Объекты_Alean_Collection", "to": "dev_Alean_Collection", "fromSide": "right", "toSide": "left", "label": "оператор", "color": "4", "path": "a-star"}, {"from": "obj_Alean_Select_Agoy", "to": "dev_Alean_Collection", "fromSide": "right", "toSide": "left", "label": "оператор", "color": "4", "path": "a-star"}, {"from": "obj_Alean_Montvert", "to": "dev_Alean_Collection", "fromSide": "right", "toSide": "left", "label": "оператор", "color": "4", "path": "a-star"}, {"from": "obj_Alean_Club_Luchi", "to": "dev_Alean_Collection", "fromSide": "right", "toSide": "left", "label": "оператор", "color": "4", "path": "a-star"}, {"from": "obj_Volna_Resort", "to": "dev_Alean_Collection", "fromSide": "right", "toSide": "left", "label": "оператор", "color": "6", "path": "a-star"}, {"from": "obj_Mandarin_Garden", "to": "dev_Alean_Collection", "fromSide": "right", "toSide": "left", "label": "оператор", "color": "6", "path": "a-star"}]};
+const stage = document.getElementById("stage");
+const world = document.getElementById("world");
+function siteBase(){ const p=location.pathname; return (p==="/8-otdel"||p.startsWith("/8-otdel/"))?"/8-otdel":""; }
+document.querySelectorAll("header nav a").forEach(a => {
+  if (a.getAttribute("href").startsWith("/8-otdel")) a.setAttribute("href", a.getAttribute("href").replace("/8-otdel", siteBase()));
+});
+function colorOf(c){ if(!c) return "#8b96a5"; if(String(c).startsWith("#")) return c; return ({"0":"#8b96a5","1":"#ef5350","2":"#e08a3d","3":"#e0b84f","4":"#44cf6e","5":"#4db6c6","6":"#9b7ed9"})[c] || "#8b96a5"; }
+function port(n, side){
+  const x=n.x,y=n.y,w=n.width,h=n.height;
+  if(side==="left") return [x, y+h/2];
+  if(side==="right") return [x+w, y+h/2];
+  if(side==="top") return [x+w/2, y];
+  return [x+w/2, y+h];
+}
+function pad(n){ return n.x+n.width; }
+const maxX = Math.max(...DATA.nodes.map(n => n.x+(n.width||200)), 800);
+const maxY = Math.max(...DATA.nodes.map(n => n.y+(n.height||80)), 600);
+const svg = d3.select(world).append("svg").attr("class","edges")
+  .attr("width", maxX+200).attr("height", maxY+200);
+svg.append("defs").selectAll("marker").data(["def", ...new Set(DATA.edges.map(e=>e.color||"0"))])
+  .join("marker")
+  .attr("id", d => "arr-"+d)
+  .attr("viewBox","0 0 10 10").attr("refX",9).attr("refY",5)
+  .attr("markerWidth",7).attr("markerHeight",7).attr("orient","auto")
+  .append("path").attr("d","M 0 0 L 10 5 L 0 10 z").attr("class","arrow")
+  .attr("fill", d => d==="def" ? "#8b96a5" : colorOf(d));
+
+DATA.nodes.filter(n => n.type==="group").forEach(n => {
+  const el = document.createElement("div");
+  el.className = "group";
+  el.style.setProperty("--c", colorOf(n.color));
+  el.style.left=n.x+"px"; el.style.top=n.y+"px";
+  el.style.width=n.width+"px"; el.style.height=n.height+"px";
+  el.innerHTML = `<div class="glabel">${n.label||""}</div>`;
+  world.appendChild(el);
+});
+
+function edgePath(e){
+  const a = DATA.nodes.find(n => n.id===e.from);
+  const b = DATA.nodes.find(n => n.id===e.to);
+  if(!a||!b) return "";
+  const [x1,y1] = port(a, e.fromSide||"right");
+  const [x2,y2] = port(b, e.toSide||"left");
+  const dx = Math.max(40, Math.abs(x2-x1)/2);
+  if ((e.path||"") === "square") {
+    const mid = (x1+x2)/2;
+    return `M${x1},${y1} L${mid},${y1} L${mid},${y2} L${x2},${y2}`;
+  }
+  return `M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}`;
+}
+svg.append("g").selectAll("path").data(DATA.edges).join("path")
+  .attr("d", edgePath)
+  .attr("fill","none")
+  .attr("stroke", e => colorOf(e.color))
+  .attr("stroke-width", 1.6)
+  .attr("marker-end", e => `url(#arr-${e.color||"def"})`);
+svg.append("g").selectAll("text").data(DATA.edges.filter(e=>e.label)).join("text")
+  .attr("class","elabel")
+  .attr("text-anchor","middle")
+  .text(e => e.label)
+  .attr("x", e => {
+    const a=DATA.nodes.find(n=>n.id===e.from), b=DATA.nodes.find(n=>n.id===e.to);
+    if(!a||!b) return 0;
+    return (port(a,e.fromSide||"right")[0]+port(b,e.toSide||"left")[0])/2;
+  })
+  .attr("y", e => {
+    const a=DATA.nodes.find(n=>n.id===e.from), b=DATA.nodes.find(n=>n.id===e.to);
+    if(!a||!b) return 0;
+    return (port(a,e.fromSide||"right")[1]+port(b,e.toSide||"left")[1])/2 - 6;
+  });
+
+DATA.nodes.filter(n => n.type!=="group").forEach(n => {
+  const el = document.createElement("div");
+  el.className = "card" + (n.href ? " clickable" : "");
+  el.style.setProperty("--c", colorOf(n.color));
+  el.style.left=n.x+"px"; el.style.top=n.y+"px";
+  el.style.width=n.width+"px"; el.style.height=n.height+"px";
+  el.innerHTML = `<div class="ttl">${n.title||""}</div><div class="body">${n.html||""}</div>`;
+  if (n.href) {
+    el.addEventListener("click", ev => {
+      ev.stopPropagation();
+      const href = n.href.startsWith("http") ? n.href : (siteBase() + n.href);
+      location.href = href;
+    });
+  }
+  world.appendChild(el);
+});
+
+const zoom = d3.zoom().scaleExtent([0.15, 3]).on("zoom", ev => {
+  world.style.transform = `translate(${ev.transform.x}px, ${ev.transform.y}px) scale(${ev.transform.k})`;
+});
+const sel = d3.select(stage);
+sel.call(zoom);
+// fit
+const pad2 = 80;
+const k = Math.min((stage.clientWidth-pad2)/ (maxX+40), (stage.clientHeight-pad2)/(maxY+40), 1);
+const tx = (stage.clientWidth - (maxX+40)*k)/2;
+const ty = 20;
+sel.call(zoom.transform, d3.zoomIdentity.translate(Math.max(20,tx), ty).scale(Math.max(0.2, k)));
+</script>
+</body>
+</html>

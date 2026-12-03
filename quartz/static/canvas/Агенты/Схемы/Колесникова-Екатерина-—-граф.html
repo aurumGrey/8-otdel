@@ -12,10 +12,12 @@
   header.bar h1 { font-size:16px; margin:0; font-weight:650; }
   header.bar .sub { color:var(--muted); font-size:12px; }
   header.bar nav { margin-left:auto; display:flex; gap:8px; flex-wrap:wrap; }
-  header.bar a { color:#c5d4e8; text-decoration:none; padding:4px 8px; border-radius:8px; }
-  header.bar a:hover { background:#1c2430; }
-  #stage { position:relative; flex:1; overflow:hidden; cursor:grab; }
+  header.bar a, header.bar button { color:#c5d4e8; text-decoration:none; padding:4px 8px; border-radius:8px; background:transparent; border:0; font: inherit; cursor:pointer; }
+  header.bar a:hover, header.bar button:hover { background:#1c2430; }
+  #stage { position:relative; flex:1 1 0%; min-height:0; width:100%; overflow:hidden; cursor:grab; }
   #stage.drag { cursor:grabbing; }
+  html, body { height:100%; height:100dvh; }
+  body.is-fs header.bar { padding:6px 12px; }
   #world { position:absolute; left:0; top:0; transform-origin: 0 0; }
   svg.edges { position:absolute; left:0; top:0; overflow:visible; pointer-events:none; }
   .group { position:absolute; border-radius:16px; border:1px solid color-mix(in srgb, var(--c) 55%, #2a3340); background: color-mix(in srgb, var(--c) 14%, #12171f); }
@@ -43,6 +45,7 @@
     <a href="/8-otdel/Граф.html">Граф</a>
     <a href="/8-otdel/Дашборд.html">Дашборд</a>
     <a href="/8-otdel/Canvas.html">Все Canvas</a>
+    <button type="button" id="btn-fs" title="Открыть на весь экран">На весь экран</button>
   </nav>
 </header>
 <div id="stage"><div id="world"></div><div class="hint">Колесо — масштаб · перетаскивание — холст</div></div>
@@ -142,12 +145,52 @@ const zoom = d3.zoom().scaleExtent([0.15, 3]).on("zoom", ev => {
 });
 const sel = d3.select(stage);
 sel.call(zoom);
-// fit
-const pad2 = 80;
-const k = Math.min((stage.clientWidth-pad2)/ (maxX+40), (stage.clientHeight-pad2)/(maxY+40), 1);
-const tx = (stage.clientWidth - (maxX+40)*k)/2;
-const ty = 20;
-sel.call(zoom.transform, d3.zoomIdentity.translate(Math.max(20,tx), ty).scale(Math.max(0.2, k)));
+
+function stageSize(){
+  let w = stage.clientWidth, h = stage.clientHeight;
+  if (h < 40) {
+    const header = document.querySelector("header.bar");
+    const hh = header ? header.offsetHeight : 0;
+    h = Math.max(120, (window.innerHeight || document.documentElement.clientHeight) - hh);
+    stage.style.height = h + "px";
+    w = stage.clientWidth || w;
+  }
+  return [w, h];
+}
+function fitView(){
+  const [w, h] = stageSize();
+  if (w < 20 || h < 20) return;
+  const pad2 = 80;
+  const k = Math.min((w-pad2)/ (maxX+40), (h-pad2)/(maxY+40), 1);
+  const safeK = Math.max(0.15, k);
+  const tx = Math.max(20, (w - (maxX+40)*safeK)/2);
+  const ty = Math.max(16, (h - (maxY+40)*safeK)/2);
+  sel.call(zoom.transform, d3.zoomIdentity.translate(tx, ty).scale(safeK));
+}
+function isFs(){ return document.fullscreenElement || document.webkitFullscreenElement; }
+function toggleFs(){
+  const el = document.documentElement;
+  if (isFs()) {
+    const fn = document.exitFullscreen || document.webkitExitFullscreen;
+    if (fn) fn.call(document);
+  } else {
+    const fn = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (fn) fn.call(el);
+  }
+}
+const btnFs = document.getElementById("btn-fs");
+if (btnFs) {
+  btnFs.addEventListener("click", ev => { ev.preventDefault(); ev.stopPropagation(); toggleFs(); });
+  function syncFsLabel(){
+    const on = !!isFs();
+    document.body.classList.toggle("is-fs", on);
+    btnFs.textContent = on ? "Выйти из полного экрана" : "На весь экран";
+  }
+  document.addEventListener("fullscreenchange", () => { syncFsLabel(); fitView(); });
+  document.addEventListener("webkitfullscreenchange", () => { syncFsLabel(); fitView(); });
+}
+window.addEventListener("resize", fitView);
+requestAnimationFrame(() => requestAnimationFrame(fitView));
 </script>
 </body>
 </html>

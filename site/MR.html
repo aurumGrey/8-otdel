@@ -41,11 +41,11 @@ button:disabled{opacity:.6;cursor:wait}
   <div class="note">Данные расшифровываются в вашем браузере. Пароль никуда не отправляется.</div>
 </div>
 <noscript><p style="text-align:center">Для просмотра сайта нужен включённый JavaScript.</p></noscript>
-<div id="enc" hidden data-p="eC6RB4ErZokUdAwOQbxaTUNBcZxlMMf51IJ41MofVj1DUUKIU7E4B7I2BOPnqDO4Fh7KbxEcbJxD+7ne8kAHXvLzhg8kv5MvmjSv73EBQSUvKMaJtJye8szPlreT1uETbymgg0JRxXeiiaHPklkSK73fM1acJ/AS+nkTlhU/rmuDTJ1TeOwcmFTubTen2Qw0klAM5e/idnmtOS0tjNo6A/BtUY1iqmDoaUrIMAliJynhgxg3yt8/6Rq2S56gS9xzY1X6MF0EdSsjJsWD5ewgPXpHzrHYItzWoNgNKhg4sex8ylgRBjp6GZFDMAQ/AVq2i1O6"></div>
+<div id="enc" hidden data-p="VSt7X5qtMG7hsU1nQWmkHHZhCyIZ8Nmbt1qIEMOceQL4Npg3wufFE8peoR1q3fi4PL2lH0uh8k7PtMrwkNh35EdV/1whSCWpH0JeiU78nHkEunlyDnivq2NxuVVMLrXUkaC0+3IeeYVeJodgpHbouxOEoiUt5cpa9egK+PzRbCoAVeDRUjZpQGWOWasYc9CRPKZPlGPXw5Ywv915Nn2OJ1PVDt9sZsJI/kr1pV9VsXbScwW9c2bx9nvvLiLGIDejHFE4VsOOBDdaTLE/7zlPXzjGQNWNEeetD2yMnlPwkN+yinya14p2Doj4RQKFGiTdNpRe"></div>
 <script>
 (function(){
 "use strict";
-var SALT="b2421af7468c6c02c57c6e7705687da9",ITER=1000000,KEYNAME="enc8_key",MARK="ENC1:";
+var SALT="1460c8e8dee7ac675f185078bbe047f3",ITER=1000000,KEYNAME="enc8_key",MARK="ENC1:";
 var gate=document.getElementById("gate"),errEl=document.getElementById("err");
 function b2u(b){var s=atob(b),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}
 function u2b(u){var s="";for(var i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)}
